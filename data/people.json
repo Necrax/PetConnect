@@ -1,0 +1,65 @@
+[
+  {
+    "id": "person_01",
+    "name": "Laura",
+    "age": "28",
+    "image": "img/avatar_01.svg",
+    "location": "Barcelona",
+    "email": "laura@email.com",
+    "description": "Amante de los animales desde pequeña. Busca adoptar por primera vez."
+  },
+  {
+    "id": "person_02",
+    "name": "Carlos",
+    "age": "35",
+    "image": "img/avatar_02.svg",
+    "location": "Madrid",
+    "email": "carlos@email.com",
+    "description": "Vive en un piso amplio y tiene experiencia cuidando perros."
+  },
+  {
+    "id": "person_03",
+    "name": "Ana",
+    "age": "31",
+    "image": "img/avatar_03.svg",
+    "location": "Sevilla",
+    "email": "ana@email.com",
+    "description": "Busca un compañero tranquilo para su familia."
+  },
+  {
+    "id": "person_04",
+    "name": "Miguel",
+    "age": "40",
+    "image": "img/avatar_04.svg",
+    "location": "Valencia",
+    "email": "miguel@email.com",
+    "description": "Tiene jardín y mucho tiempo libre para cuidar animales."
+  },
+  {
+    "id": "person_05",
+    "name": "Lucía",
+    "age": "26",
+    "image": "img/avatar_05.svg",
+    "location": "Madrid",
+    "email": "lucia@email.com",
+    "description": "Vive sola y busca un compañero fiel."
+  },
+  {
+    "id": "person_06",
+    "name": "Javier",
+    "age": "45",
+    "image": "img/avatar_06.svg",
+    "location": "Barcelona",
+    "email": "javier@email.com",
+    "description": "Ha tenido varios perros a lo largo de su vida."
+  },
+  {
+    "id": "person_07",
+    "name": "Elena",
+    "age": "33",
+    "image": "img/avatar_07.svg",
+    "location": "Bilbao",
+    "email": "elena@email.com",
+    "description": "Busca adoptar un animal tranquilo para su hogar."
+  }
+]

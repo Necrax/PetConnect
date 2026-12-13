@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="612" height="612" viewBox="0 0 612 612">
+ <rect width="612" height="612" fill="#fcebd8"/>
+ <circle cx="510" cy="100" r="130" fill="#b77829" opacity=".1"/>
+ <circle cx="86" cy="530" r="175" fill="#b77829" opacity=".1"/>
+ <circle cx="306" cy="292" r="174" fill="#ffffff" opacity=".85"/>
+ <circle cx="306" cy="292" r="153" fill="#b77829" opacity=".11"/>
+ <text x="306" y="355" text-anchor="middle" font-family="Arial,sans-serif" font-size="208" font-weight="bold" fill="#b77829">E</text>
+ <text x="306" y="530" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="bold" letter-spacing="3" fill="#b77829">PERFIL DEMO</text>
+</svg>

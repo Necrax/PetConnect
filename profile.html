@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PetConnect: demo académica de adopción responsable con perfiles y tarjetas interactivas.">
+  <meta name="theme-color" content="#20b5b6">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link href="css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <title>PetConnect · Mis favoritos</title>
+</head>
+<body data-page="profile" class="">
+  <div class="container app-shell my-4">
+    <div class="app-panel">
+  <header class="app-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><a class="brand" href="index.html">PetConnect <span aria-hidden="true">🐾</span></a><div class="small text-muted" id="user-info"></div></div>
+    <nav class="d-flex flex-wrap gap-2" aria-label="Navegación principal">
+      <a class="btn btn-outline-primary btn-sm" href="index.html">Explorar</a>
+      <a class="btn btn-outline-primary btn-sm" href="profile.html">Mis favoritos</a>
+      <a class="btn btn-outline-primary btn-sm" href="messages.html">Consultas</a>
+      <button id="logout-btn" class="btn btn-outline-secondary btn-sm" type="button">Salir</button>
+    </nav>
+  </header>
+    <div id="page-notice" class="d-none" role="alert"></div>
+    <main><div class="mb-4"><span class="eyebrow">Tu espacio personal</span><h1 class="page-title">Mis favoritos</h1><p class="text-muted mb-0">Aquí encontrarás los perfiles que te han interesado.</p></div>
+      <section id="profile-summary" class="profile-summary mb-4" aria-label="Estadísticas del perfil"></section>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 id="profile-section-title" class="h5 mb-0">Guardados</h2><div class="d-flex gap-2 flex-wrap"><button id="reset-preferences" type="button" class="btn btn-outline-danger btn-sm">Reiniciar decisiones</button><a href="index.html" class="btn btn-outline-primary btn-sm">Seguir explorando</a></div></div>
+      <div id="profile-content" class="row g-3" aria-live="polite"></div>
+    </main>
+    </div>
+  <footer class="footer-note text-center mt-4 mb-2">Proyecto académico · Datos de ejemplo · Las acciones se guardan solo en este navegador</footer>
+  </div>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

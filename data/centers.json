@@ -1,0 +1,29 @@
+[
+  {
+    "id": "center_01",
+    "name": "Protectora Huellas",
+    "location": "Madrid",
+    "email": "contacto@huellas.org",
+    "rating": 4.5,
+    "reviews": 128,
+    "description": "Centro de adopción sin ánimo de lucro dedicado al rescate y cuidado de animales abandonados."
+  },
+  {
+    "id": "center_02",
+    "name": "Refugio Esperanza",
+    "location": "Valencia",
+    "email": "info@esperanza.org",
+    "rating": 4.2,
+    "reviews": 89,
+    "description": "Refugio especializado en la rehabilitación de animales antes de su adopción."
+  },
+  {
+    "id": "center_03",
+    "name": "Patitas Felices",
+    "location": "Barcelona",
+    "email": "contacto@patitasfelices.org",
+    "rating": 4.8,
+    "reviews": 214,
+    "description": "Asociación dedicada a encontrar hogares responsables para perros y gatos."
+  }
+]

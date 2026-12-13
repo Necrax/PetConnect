@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PetConnect: demo académica de adopción responsable con perfiles y tarjetas interactivas.">
+  <meta name="theme-color" content="#20b5b6">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link href="css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <title>PetConnect · Detalles</title>
+</head>
+<body data-page="detail" class="">
+  <div class="container app-shell my-4">
+    <div class="app-panel">
+  <header class="app-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><a class="brand" href="index.html">PetConnect <span aria-hidden="true">🐾</span></a><div class="small text-muted" id="user-info"></div></div>
+    <nav class="d-flex flex-wrap gap-2" aria-label="Navegación principal">
+      <a class="btn btn-outline-primary btn-sm" href="index.html">Explorar</a>
+      <a class="btn btn-outline-primary btn-sm" href="profile.html">Mis favoritos</a>
+      <a class="btn btn-outline-primary btn-sm" href="messages.html">Consultas</a>
+      <button id="logout-btn" class="btn btn-outline-secondary btn-sm" type="button">Salir</button>
+    </nav>
+  </header>
+    <div id="page-notice" class="d-none" role="alert"></div>
+    <main><div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-4"><div><span class="eyebrow">Conoce más</span><h1 class="page-title mb-0" id="detail-title">Detalle</h1></div><button id="back-btn" type="button" class="btn btn-outline-secondary btn-sm">Volver</button></div>
+      <div id="detail-content" class="detail-content" aria-live="polite"></div>
+    </main>
+    </div>
+  <footer class="footer-note text-center mt-4 mb-2">Proyecto académico · Datos de ejemplo · Las acciones se guardan solo en este navegador</footer>
+  </div>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

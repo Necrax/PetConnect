@@ -1,0 +1,107 @@
+[
+  {
+    "id": "animal_01",
+    "name": "Luna",
+    "age": "2 años",
+    "image": "img/luna.webp",
+    "centerId": "center_01",
+    "centerName": "Protectora Huellas",
+    "location": "Madrid",
+    "vaccines": [
+      "Rabia",
+      "Moquillo",
+      "Parvovirus"
+    ],
+    "sterilized": true,
+    "description": "Muy cariñosa y sociable. Se lleva bien con otros perros."
+  },
+  {
+    "id": "animal_02",
+    "name": "Max",
+    "age": "4 años",
+    "image": "img/max.jpg",
+    "centerId": "center_02",
+    "centerName": "Refugio Esperanza",
+    "location": "Valencia",
+    "vaccines": [
+      "Rabia",
+      "Moquillo"
+    ],
+    "sterilized": true,
+    "description": "Tranquilo y obediente, ideal para familias activas."
+  },
+  {
+    "id": "animal_03",
+    "name": "Nina",
+    "age": "1 año",
+    "image": "img/nina.webp",
+    "centerId": "center_01",
+    "centerName": "Protectora Huellas",
+    "location": "Madrid",
+    "vaccines": [
+      "Rabia"
+    ],
+    "sterilized": false,
+    "description": "Muy activa y curiosa, necesita espacio para jugar."
+  },
+  {
+    "id": "animal_04",
+    "name": "Rocky",
+    "age": "3 años",
+    "image": "img/rocky.jpg",
+    "centerId": "center_02",
+    "centerName": "Refugio Esperanza",
+    "location": "Valencia",
+    "vaccines": [
+      "Rabia",
+      "Parvovirus"
+    ],
+    "sterilized": true,
+    "description": "Cariñoso y protector, se adapta bien a pisos."
+  },
+  {
+    "id": "animal_05",
+    "name": "Bella",
+    "age": "5 años",
+    "image": "img/bella.webp",
+    "centerId": "center_03",
+    "centerName": "Patitas Felices",
+    "location": "Barcelona",
+    "vaccines": [
+      "Rabia",
+      "Moquillo",
+      "Leptospirosis"
+    ],
+    "sterilized": true,
+    "description": "Muy tranquila y obediente, perfecta para hogares calmados."
+  },
+  {
+    "id": "animal_06",
+    "name": "Toby",
+    "age": "8 meses",
+    "image": "img/toby.webp",
+    "centerId": "center_03",
+    "centerName": "Patitas Felices",
+    "location": "Barcelona",
+    "vaccines": [
+      "Parvovirus"
+    ],
+    "sterilized": false,
+    "description": "Cachorro juguetón con mucha energía."
+  },
+  {
+    "id": "animal_07",
+    "name": "Kira",
+    "age": "6 años",
+    "image": "img/kira.webp",
+    "centerId": "center_01",
+    "centerName": "Protectora Huellas",
+    "location": "Madrid",
+    "vaccines": [
+      "Rabia",
+      "Moquillo"
+    ],
+    "sterilized": true,
+    "description": "Muy protectora y leal, ideal como compañera."
+  }
+]

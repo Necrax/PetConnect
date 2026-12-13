@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PetConnect: demo académica de adopción responsable con perfiles y tarjetas interactivas.">
+  <meta name="theme-color" content="#20b5b6">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link href="css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <title>PetConnect · Explorar</title>
+</head>
+<body data-page="index" class="">
+  <div class="container app-shell my-4">
+    <div class="app-panel">
+  <header class="app-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><a class="brand" href="index.html">PetConnect <span aria-hidden="true">🐾</span></a><div class="small text-muted" id="user-info"></div></div>
+    <nav class="d-flex flex-wrap gap-2" aria-label="Navegación principal">
+      <a class="btn btn-outline-primary btn-sm" href="index.html">Explorar</a>
+      <a class="btn btn-outline-primary btn-sm" href="profile.html">Mis favoritos</a>
+      <a class="btn btn-outline-primary btn-sm" href="messages.html">Consultas</a>
+      <button id="logout-btn" class="btn btn-outline-secondary btn-sm" type="button">Salir</button>
+    </nav>
+  </header>
+    <div id="page-notice" role="alert" class="d-none"></div>
+    <section class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+      <div><span class="eyebrow">Descubre tu próxima conexión</span><h1 class="page-title mb-1" id="main-title">Encuentra a tu compañero ideal</h1><p class="text-muted mb-0" id="main-subtitle">Descubre perfiles y guarda los que te interesen.</p></div>
+      <span class="demo-tag">DEMO INTERACTIVA</span>
+    </section>
+    <section class="stats-strip mb-4" aria-label="Resumen de actividad">
+      <div><strong id="stat-total">0</strong><span>Perfiles totales</span></div>
+      <div><strong id="stat-liked">0</strong><span>Favoritos</span></div>
+      <div><strong id="stat-reviewed">0</strong><span>Revisados</span></div>
+      <div><strong id="stat-pending">0</strong><span>Pendientes</span></div>
+    </section>
+    <section class="filter-panel mb-4" aria-labelledby="filter-title">
+      <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3"><h2 id="filter-title" class="h6 mb-0">Filtros de exploración</h2><button id="clear-filters" class="btn btn-link btn-sm p-0" type="button">Limpiar filtros</button></div>
+      <div class="row g-2">
+        <div class="col-12 col-md-4"><label for="search-cards" class="form-label small mb-1">Buscar por nombre</label><input id="search-cards" class="form-control" type="search" placeholder="Ej.: Luna"></div>
+        <div class="col-6 col-md-3"><label for="filter-location" class="form-label small mb-1">Ciudad</label><select class="form-select" id="filter-location"><option value="">Todas</option></select></div>
+        <div class="col-6 col-md-3 animal-only"><label for="filter-center" class="form-label small mb-1">Protectora</label><select class="form-select" id="filter-center"><option value="">Todas</option></select></div>
+        <div class="col-12 col-md-2 animal-only"><label for="filter-sterilized" class="form-label small mb-1">Esterilización</label><select id="filter-sterilized" class="form-select"><option value="">Cualquiera</option><option value="yes">Sí</option><option value="no">No</option></select></div>
+      </div>
+    </section>
+    <main>
+      <div id="card-container" class="d-flex justify-content-center my-3" aria-live="polite"></div>
+      <div id="end-message" class="empty-state d-none" aria-live="polite"><div class="empty-emoji">🐾</div><h2 class="h5" id="end-title">No hay perfiles disponibles</h2><p id="end-description" class="text-muted">Prueba a cambiar los filtros.</p></div>
+      <div class="action-buttons d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <button id="dislikeBtn" type="button" class="btn btn-danger btn-lg">✕ Pasar</button>
+        <button id="undo-btn" type="button" class="btn btn-outline-secondary btn-lg" disabled>↶ Deshacer</button>
+        <button id="likeBtn" type="button" class="btn btn-success btn-lg">♥ Me interesa</button>
+      </div>
+      <p class="text-center helper-text mt-3">Desliza la tarjeta o utiliza ← y → para decidir. Puedes deshacer tu última decisión.</p>
+      <p class="text-center small text-success" id="action-status" role="status" aria-live="polite"></p>
+    </main>
+    </div>
+  <footer class="footer-note text-center mt-4 mb-2">Proyecto académico · Datos de ejemplo · Las acciones se guardan solo en este navegador</footer>
+  </div>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PetConnect: demo académica de adopción responsable con perfiles y tarjetas interactivas.">
+  <meta name="theme-color" content="#20b5b6">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link href="css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <title>PetConnect · Consultas</title>
+</head>
+<body data-page="messages" class="">
+  <div class="container app-shell my-4">
+    <div class="app-panel">
+  <header class="app-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><a class="brand" href="index.html">PetConnect <span aria-hidden="true">🐾</span></a><div class="small text-muted" id="user-info"></div></div>
+    <nav class="d-flex flex-wrap gap-2" aria-label="Navegación principal">
+      <a class="btn btn-outline-primary btn-sm" href="index.html">Explorar</a>
+      <a class="btn btn-outline-primary btn-sm" href="profile.html">Mis favoritos</a>
+      <a class="btn btn-outline-primary btn-sm" href="messages.html">Consultas</a>
+      <button id="logout-btn" class="btn btn-outline-secondary btn-sm" type="button">Salir</button>
+    </nav>
+  </header>
+    <div id="page-notice" class="d-none" role="alert"></div>
+    <main><span class="eyebrow">Da el siguiente paso</span><h1 class="page-title">Contactos y consultas</h1><p class="text-muted">Selecciona un contacto y redacta una consulta. <strong>Modo demostración:</strong> los mensajes se guardan localmente, no se envían a nadie.</p>
+      <div class="row g-4"><div class="col-lg-5"><section class="filter-panel h-100"><h2 class="h6 mb-3">Directorio de contactos</h2><label class="visually-hidden" for="search-contacts">Buscar contacto</label><input type="search" id="search-contacts" class="form-control mb-3" placeholder="Buscar contacto por nombre..."><div id="contacts-list" class="list-group contact-list" aria-live="polite"></div></section></div>
+      <div class="col-lg-7"><section class="filter-panel h-100"><h2 class="h6 mb-3">Escribir consulta</h2><div id="no-contact" class="text-muted">Elige un contacto de la lista para escribirle.</div><form id="message-form" class="d-none"><p class="mb-3">Destinatario: <strong id="contact-name"></strong></p><input type="hidden" id="message-recipient"><div class="mb-3"><label for="message-text" class="form-label">Tu mensaje</label><textarea id="message-text" class="form-control" rows="5" maxlength="800" required placeholder="Hola, me gustaría recibir más información..."></textarea><div class="form-text">Máximo 800 caracteres · No hay envío real.</div></div><button class="btn btn-primary" type="submit">Guardar consulta (demo)</button></form><div id="message-status" class="mt-3" role="status" aria-live="polite"></div></section></div></div>
+      <section class="mt-4"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><h2 class="h5">Mis consultas guardadas</h2><button id="clear-messages" class="btn btn-outline-secondary btn-sm" type="button">Borrar mis consultas</button></div><div id="message-list" class="row g-3" aria-live="polite"></div></section>
+    </main>
+    </div>
+  <footer class="footer-note text-center mt-4 mb-2">Proyecto académico · Datos de ejemplo · Las acciones se guardan solo en este navegador</footer>
+  </div>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
