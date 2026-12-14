@@ -45,3 +45,16 @@ for page in PAGES:
         assert (ROOT/link).is_file(), f'Enlace o recurso ausente en {page}: {link}'
 assert (ROOT / '.nojekyll').is_file(), 'Falta .nojekyll'
 print('OK: 6 páginas, IDs HTML, rutas de recursos, 4 JSON, imágenes y relaciones entre datos.')
+
+# Comprobaciones añadidas para los filtros de la nueva versión.
+pagina_principal = (ROOT / 'index.html').read_text(encoding='utf-8')
+logica = (ROOT / 'js' / 'app.js').read_text(encoding='utf-8')
+estilos = (ROOT / 'css' / 'style.css').read_text(encoding='utf-8')
+assert '<dialog id="filters-dialog"' in pagina_principal, 'Falta la ventana modal'
+assert 'id="filter-cities-list"' in pagina_principal, 'Falta la selección múltiple de ciudades'
+assert 'id="person-filters"' in pagina_principal, 'Faltan los filtros específicos de protectora'
+assert 'function configurarGesto(' in logica, 'Falta el sistema táctil'
+assert 'function aplicarFiltros(' in logica, 'Falta la aplicación de filtros'
+assert 'filtros.ciudades.includes(item.location)' in logica, 'Falta el filtrado por varias ciudades'
+assert '.filters-dialog' in estilos and 'touch-action: pan-y' in estilos, 'Falta el estilo del modal o los gestos'
+print('OK: cuadro modal, selección múltiple y deslizamiento adaptable.')

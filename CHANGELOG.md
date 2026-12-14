@@ -1,19 +1,25 @@
-# Cambios — PetConnect preparado para web pública
+# Historial de cambios de PetConnect
 
-## Versión demo pública
+## Nueva versión: filtros y mejoras para móviles
 
-- Estructura estática organizada para GitHub Pages y Cloudflare Pages, con rutas relativas y `.nojekyll`.
-- Acceso directo de demostración para adoptantes y protectoras.
-- Registro local validado con derivación PBKDF2 de la contraseña (sin sincronización).
-- Filtros de perfiles por nombre, localidad, centro y estado de esterilización (según rol).
-- Swipe mediante Pointer Events, botones y teclado; opción de deshacer la última decisión.
-- Favoritos por cuenta, resumen de actividad, eliminación individual y reinicio de decisiones.
-- Detalles completos de personas, animales y centros, con favorito directo y enlaces a consultas pre-rellenadas.
-- Avatares diferenciados para personas, sustituyendo las siete fotografías de ejemplo repetidas.
-- Sistema de consultas simuladas guardado por cuenta en `localStorage`, con opción de borrar.
-- Sanitización de texto dinámico, eventos sin duplicación, etiquetas y estados accesibles.
-- Verificación de archivos/JSON e integración continua básica.
+- Se traslada la interfaz de filtros de la página principal a un **cuadro modal** accesible desde el botón **Filtros**.
+- Se incorporan acciones independientes para aplicar, cancelar y restablecer los campos del filtro.
+- Para **adoptantes** se mantienen los criterios de nombre, ciudad, protectora y esterilización.
+- Para **protectoras** se elimina la búsqueda por nombre: el único filtro es **ciudad**, con selección múltiple y coincidencia con cualquiera de las ubicaciones elegidas.
+- Se muestra un resumen de los filtros activos en la pantalla principal.
+- Se mejora la respuesta táctil con umbrales adaptativos, reconocimiento de movimientos rápidos, animaciones breves y actualizaciones sincronizadas con la pantalla, manteniendo el desplazamiento vertical.
+- Se refuerza el diseño adaptable de la ventana modal y los controles en móviles pequeños.
+- Se traducen textos visibles y los nombres principales de funciones, constantes y propiedades propias de la aplicación al español. Se conservan las API de JavaScript y las claves de datos que deben seguir siendo compatibles.
+- Se mantienen rutas relativas para seguir desplegando la aplicación en GitHub Pages desde la rama principal.
 
-## No implementado deliberadamente
+## Versión anterior: demostración estática pública
 
-Autenticación real, adopciones reales, chat multicliente, almacenamiento remoto y panel administrador. Para ello se necesita backend y una política de privacidad real.
+- Acceso diferenciado de adoptantes y protectoras, junto a registro local.
+- Tarjetas interactivas, favoritos, descartes, estadísticas y opción de deshacer.
+- Fichas detalladas de animales, personas y protectoras.
+- Consultas simuladas almacenadas en el navegador.
+- Archivos JSON ficticios, recursos incluidos en el proyecto y validación automática.
+
+## No incluido
+
+No existe un servidor de autenticación, mensajería real entre personas, tramitación de adopciones ni sincronización entre dispositivos. Estas funciones quedan fuera del alcance de la demostración académica.

@@ -1,538 +1,645 @@
-/* PetConnect | Proyecto académico: una demo estática que funciona en GitHub Pages.
+/* PetConnect | Proyecto académico: una demostración estática que funciona en GitHub Pages.
  * No hay autenticación de servidor ni comunicaciones reales entre dispositivos.
  */
 'use strict';
 
-const DATA_FILES = ['animals', 'people', 'centers', 'users'];
-const SESSION_KEY = 'petconnect.session.v2';
-const ACCOUNTS_KEY = 'petconnect.localAccounts.v2';
-const STORAGE_PREFIX = 'petconnect.v2';
-const SWIPE_THRESHOLD = 90;
+const ARCHIVOS_DATOS = ['animals', 'people', 'centers', 'users'];
+const CLAVE_SESION = 'petconnect.session.v2';
+const CLAVE_CUENTAS = 'petconnect.localAccounts.v2';
+const PREFIJO_ALMACENAMIENTO = 'petconnect.v2';
+const UMBRAL_DESLIZAMIENTO = 88; // Umbral para ratón; en móvil se adapta al ancho de la tarjeta.
 
-const state = {
-  animals: [], people: [], centers: [], users: [],
-  currentUser: null,
-  currentData: [],
-  liked: [], disliked: [],
-  lastDecision: null,
-  animating: false,
-  currentContact: null
+const estado = {
+  animales: [], personas: [], protectoras: [], usuarios: [],
+  usuarioActual: null,
+  perfilesActuales: [],
+  favoritos: [], descartados: [],
+  ultimaDecision: null,
+  animando: false,
+  contactoActual: null,
+  filtrosActivos: { nombre: '', ciudad: '', ciudades: [], protectora: '', esterilizacion: '' }
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-function escapeHtml(value) {
+function escaparHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
 }
 
-function safeImage(src) {
+function imagenSegura(src) {
   return /^img\/[a-zA-Z0-9_.-]+$/.test(String(src)) ? src : 'img/favicon.svg';
 }
 
-function normalizeText(text) {
+function normalizarTexto(text) {
   return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
-function readJson(key, fallback) {
+function leerJson(key, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(key) || 'null');
     return value ?? fallback;
   } catch { return fallback; }
 }
-function readSession() {
+function leerSesion() {
   try {
-    const value = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    const value = JSON.parse(sessionStorage.getItem(CLAVE_SESION) || 'null');
     if (value && typeof value.username === 'string' && ['user', 'center'].includes(value.role)) return value;
   } catch { /* La sesión se vuelve a iniciar. */ }
   return null;
 }
-function setSession(user) {
+function guardarSesion(user) {
   const session = { username: user.username, role: user.role, demo: Boolean(user.demo) };
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  state.currentUser = session;
+  sessionStorage.setItem(CLAVE_SESION, JSON.stringify(session));
+  estado.usuarioActual = session;
 }
-function getKey(suffix) {
-  return `${STORAGE_PREFIX}.${state.currentUser.role}.${state.currentUser.username}.${suffix}`;
+function claveAlmacenamiento(suffix) {
+  return `${PREFIJO_ALMACENAMIENTO}.${estado.usuarioActual.role}.${estado.usuarioActual.username}.${suffix}`;
 }
-function dataset() { return state.currentUser.role === 'center' ? state.people : state.animals; }
-function itemType() { return state.currentUser.role === 'center' ? 'person' : 'animal'; }
-function getItem(type, id) {
-  const collection = { animal: state.animals, person: state.people, center: state.centers }[type];
+function obtenerPerfiles() { return estado.usuarioActual.role === 'center' ? estado.personas : estado.animales; }
+function tipoPerfil() { return estado.usuarioActual.role === 'center' ? 'person' : 'animal'; }
+function buscarElemento(type, id) {
+  const collection = { animal: estado.animales, person: estado.personas, center: estado.protectoras }[type];
   return collection?.find(item => item.id === id) || null;
 }
-function getCenter(id) { return state.centers.find(center => center.id === id); }
-function readDecisions() {
-  const liked = readJson(getKey('liked'), []);
-  const disliked = readJson(getKey('disliked'), []);
-  state.liked = Array.isArray(liked) ? liked.filter(v => typeof v === 'string') : [];
-  state.disliked = Array.isArray(disliked) ? disliked.filter(v => typeof v === 'string') : [];
+function buscarProtectora(id) { return estado.protectoras.find(center => center.id === id); }
+function leerDecisiones() {
+  const liked = leerJson(claveAlmacenamiento('liked'), []);
+  const disliked = leerJson(claveAlmacenamiento('disliked'), []);
+  estado.favoritos = Array.isArray(liked) ? liked.filter(v => typeof v === 'string') : [];
+  estado.descartados = Array.isArray(disliked) ? disliked.filter(v => typeof v === 'string') : [];
 }
-function saveDecisions() {
-  localStorage.setItem(getKey('liked'), JSON.stringify(state.liked));
-  localStorage.setItem(getKey('disliked'), JSON.stringify(state.disliked));
+function guardarDecisiones() {
+  localStorage.setItem(claveAlmacenamiento('liked'), JSON.stringify(estado.favoritos));
+  localStorage.setItem(claveAlmacenamiento('disliked'), JSON.stringify(estado.descartados));
 }
-function showMessage(message, kind = 'danger', id = 'page-notice') {
+function mostrarAviso(message, kind = 'danger', id = 'page-notice') {
   const target = document.getElementById(id);
   if (!target) return;
   target.className = `alert alert-${kind}`;
   target.textContent = message;
 }
-function hideMessage(id) {
+function ocultarAviso(id) {
   const target = document.getElementById(id);
   if (target) { target.className = 'd-none'; target.textContent = ''; }
 }
-function requireSession() {
-  state.currentUser = readSession();
-  if (!state.currentUser) { location.replace('login.html'); return false; }
+function exigirSesion() {
+  estado.usuarioActual = leerSesion();
+  if (!estado.usuarioActual) { location.replace('login.html'); return false; }
   return true;
 }
 
-async function loadData() {
-  const datasets = await Promise.all(DATA_FILES.map(async name => {
+async function cargarDatos() {
+  const datasets = await Promise.all(ARCHIVOS_DATOS.map(async name => {
     const response = await fetch(`./data/${name}.json`, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`No se pudo cargar ${name}.json (${response.status})`);
     const json = await response.json();
     if (!Array.isArray(json)) throw new Error(`Formato incorrecto en ${name}.json`);
     return json;
   }));
-  [state.animals, state.people, state.centers, state.users] = datasets;
+  [estado.animales, estado.personas, estado.protectoras, estado.usuarios] = datasets;
 }
 
-function bytesToHex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''); }
-function hexToBytes(hex) {
+function bytesAHex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''); }
+function hexABytes(hex) {
   if (!/^(?:[\da-f]{2})+$/i.test(hex)) throw new Error('Formato de hash no válido');
   return Uint8Array.from(hex.match(/../g), part => parseInt(part, 16));
 }
-async function hashPassword(password, saltHex) {
+async function derivarContrasena(password, saltHex) {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const derived = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexToBytes(saltHex), iterations: 120000 }, key, 256);
-  return bytesToHex(new Uint8Array(derived));
+  const derived = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexABytes(saltHex), iterations: 120000 }, key, 256);
+  return bytesAHex(new Uint8Array(derived));
 }
-async function authenticate(username, password) {
-  const demo = state.users.find(user => user.username === username && user.password === password);
+async function autenticar(username, password) {
+  const demo = estado.usuarios.find(user => user.username === username && user.password === password);
   if (demo && ['user', 'center'].includes(demo.role)) return { username: demo.username, role: demo.role, demo: true };
-  const accounts = readJson(ACCOUNTS_KEY, []);
+  const accounts = leerJson(CLAVE_CUENTAS, []);
   const local = Array.isArray(accounts) ? accounts.find(user => user.username === username) : null;
-  if (local?.salt && local?.hash && await hashPassword(password, local.salt) === local.hash) {
+  if (local?.salt && local?.hash && await derivarContrasena(password, local.salt) === local.hash) {
     return { username: local.username, role: 'user', demo: false };
   }
   return null;
 }
 
-function bindLogin() {
+function prepararAcceso() {
   const form = $('#login-form');
   form?.addEventListener('submit', async event => {
     event.preventDefault();
-    hideMessage('login-error');
+    ocultarAviso('login-error');
     const button = $('button[type="submit"]', form);
     button.disabled = true;
     try {
       const username = $('#username').value.trim();
-      const user = await authenticate(username, $('#password').value);
-      if (!user) { showMessage('Nombre de usuario o contraseña incorrectos.', 'danger', 'login-error'); return; }
-      setSession(user);
+      const user = await autenticar(username, $('#password').value);
+      if (!user) { mostrarAviso('Nombre de usuario o contraseña incorrectos.', 'danger', 'login-error'); return; }
+      guardarSesion(user);
       location.href = 'index.html';
     } catch (error) {
       console.error(error);
-      showMessage('No se pudo iniciar la sesión en este navegador.', 'danger', 'login-error');
+      mostrarAviso('No se pudo iniciar la sesión en este navegador.', 'danger', 'login-error');
     } finally { button.disabled = false; }
   });
   $$('[data-demo-role]').forEach(button => button.addEventListener('click', () => {
     const role = button.dataset.demoRole;
-    setSession(role === 'center'
+    guardarSesion(role === 'center'
       ? { username: 'center1', role: 'center', demo: true }
       : { username: 'user1', role: 'user', demo: true });
     location.href = 'index.html';
   }));
 }
 
-function bindRegistration() {
+function prepararRegistro() {
   $('#registration-form')?.addEventListener('submit', async event => {
     event.preventDefault();
-    hideMessage('registration-error');
+    ocultarAviso('registration-error');
     const username = $('#username').value.trim();
     const password = $('#password').value;
     const confirmation = $('#confirm-password').value;
     if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(username)) {
-      showMessage('El usuario debe tener entre 3 y 24 letras, números, guiones, puntos o guiones bajos.', 'danger', 'registration-error'); return;
+      mostrarAviso('El usuario debe tener entre 3 y 24 letras, números, guiones, puntos o guiones bajos.', 'danger', 'registration-error'); return;
     }
     if (password.length < 8 || password !== confirmation) {
-      showMessage('La contraseña debe tener 8 caracteres o más y ambas deben coincidir.', 'danger', 'registration-error'); return;
+      mostrarAviso('La contraseña debe tener 8 caracteres o más y ambas deben coincidir.', 'danger', 'registration-error'); return;
     }
-    const localAccounts = readJson(ACCOUNTS_KEY, []);
+    const localAccounts = leerJson(CLAVE_CUENTAS, []);
     const accounts = Array.isArray(localAccounts) ? localAccounts : [];
-    if (state.users.some(item => item.username.toLowerCase() === username.toLowerCase()) ||
+    if (estado.usuarios.some(item => item.username.toLowerCase() === username.toLowerCase()) ||
         accounts.some(item => item.username.toLowerCase() === username.toLowerCase())) {
-      showMessage('Este nombre de usuario ya existe.', 'danger', 'registration-error'); return;
+      mostrarAviso('Este nombre de usuario ya existe.', 'danger', 'registration-error'); return;
     }
     const button = $('#registration-form button[type="submit"]');
     button.disabled = true;
     try {
       if (!crypto?.subtle) throw new Error('Web Crypto no disponible');
-      const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
-      const hash = await hashPassword(password, salt);
+      const salt = bytesAHex(crypto.getRandomValues(new Uint8Array(16)));
+      const hash = await derivarContrasena(password, salt);
       accounts.push({ username, role: 'user', salt, hash });
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-      setSession({ username, role: 'user', demo: false });
+      localStorage.setItem(CLAVE_CUENTAS, JSON.stringify(accounts));
+      guardarSesion({ username, role: 'user', demo: false });
       location.href = 'index.html';
     } catch (error) {
       console.error(error);
-      showMessage('No se pudo guardar la cuenta local. Abre la web en HTTPS o localhost.', 'danger', 'registration-error');
+      mostrarAviso('No se pudo guardar la cuenta local. Abre la web en HTTPS o localhost.', 'danger', 'registration-error');
     } finally { button.disabled = false; }
   });
 }
 
-function updateHeader() {
+function actualizarCabecera() {
   const info = $('#user-info');
-  if (info) info.textContent = `${state.currentUser.username} · ${state.currentUser.role === 'center' ? 'Protectora' : 'Adoptante'}${state.currentUser.demo ? ' · modo demo' : ''}`;
+  if (info) info.textContent = `${estado.usuarioActual.username} · ${estado.usuarioActual.role === 'center' ? 'Protectora' : 'Adoptante'}${estado.usuarioActual.demo ? ' · modo de demostración' : ''}`;
   $('#logout-btn')?.addEventListener('click', () => {
-    sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(CLAVE_SESION);
     location.href = 'login.html';
   });
 }
-function detailHref(type, id) {
+function enlaceDetalle(type, id) {
   return `detail.html?${new URLSearchParams({ type, id })}`;
 }
-function updateStats() {
-  const total = dataset().length;
-  const reviewed = new Set([...state.liked, ...state.disliked]).size;
-  const values = { 'stat-total': total, 'stat-liked': state.liked.length, 'stat-reviewed': reviewed,
-    'stat-pending': Math.max(0, total - reviewed) };
+function actualizarEstadisticas() {
+  const total = obtenerPerfiles().length;
+  const revisados = new Set([...estado.favoritos, ...estado.descartados]).size;
+  const values = { 'stat-total': total, 'stat-liked': estado.favoritos.length, 'stat-reviewed': revisados,
+    'stat-pending': Math.max(0, total - revisados) };
   for (const [id, value] of Object.entries(values)) if (document.getElementById(id)) document.getElementById(id).textContent = String(value);
 }
-function fillFilterOptions() {
-  const records = dataset();
-  const locationSelect = $('#filter-location');
-  const cities = [...new Set(records.map(item => item.location).filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'));
-  for (const city of cities) locationSelect.add(new Option(city, city));
-  if (state.currentUser.role === 'center') {
-    $$('.animal-only').forEach(el => el.classList.add('d-none'));
+// Los filtros del cuadro de diálogo no alteran los resultados hasta aplicar los cambios.
+function rellenarOpcionesFiltros() {
+  const registros = obtenerPerfiles();
+  const ciudadesDisponibles = [...new Set(registros.map(item => item.location).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'es'));
+  if (estado.usuarioActual.role === 'center') {
+    $('#animal-filters').classList.add('d-none');
+    $('#person-filters').classList.remove('d-none');
     $('#main-title').textContent = 'Conoce a futuros adoptantes';
     $('#main-subtitle').textContent = 'Revisa perfiles de personas interesadas y guarda tus candidatos.';
-    $('#search-cards').placeholder = 'Ej.: Laura';
+    $('#filter-cities-list').innerHTML = ciudadesDisponibles.map(city =>
+      `<label class="city-option"><input type="checkbox" name="filter-city" value="${escaparHtml(city)}"><span>${escaparHtml(city)}</span></label>`
+    ).join('');
   } else {
-    for (const center of state.centers) $('#filter-center').add(new Option(center.name, center.id));
+    for (const city of ciudadesDisponibles) $('#filter-location').add(new Option(city, city));
+    for (const center of estado.protectoras) $('#filter-center').add(new Option(center.name, center.id));
   }
 }
-function filterAvailable() {
-  const reviewed = new Set([...state.liked, ...state.disliked]);
-  const name = normalizeText($('#search-cards').value);
-  const location = $('#filter-location').value;
-  const center = $('#filter-center').value;
-  const sterilized = $('#filter-sterilized').value;
-  return dataset().filter(item => {
-    if (reviewed.has(item.id)) return false;
-    if (name && !normalizeText(item.name).includes(name)) return false;
-    if (location && item.location !== location) return false;
-    if (state.currentUser.role === 'user') {
-      if (center && item.centerId !== center) return false;
-      if (sterilized === 'yes' && !item.sterilized) return false;
-      if (sterilized === 'no' && item.sterilized) return false;
+function actualizarNumeroCiudades() {
+  const count = $$('#filter-cities-list input:checked').length;
+  const target = $('#selected-cities-count');
+  if (target) target.textContent = count
+    ? `${count} ${count === 1 ? 'ciudad seleccionada' : 'ciudades seleccionadas'}.`
+    : 'Ninguna ciudad seleccionada: se mostrarán todas.';
+}
+function restaurarFormularioFiltros() {
+  const filtros = estado.filtrosActivos;
+  $('#search-cards').value = filtros.nombre;
+  $('#filter-location').value = filtros.ciudad;
+  $('#filter-center').value = filtros.protectora;
+  $('#filter-sterilized').value = filtros.esterilizacion;
+  $$('#filter-cities-list input[type="checkbox"]').forEach(input => {
+    input.checked = filtros.ciudades.includes(input.value);
+  });
+  actualizarNumeroCiudades();
+}
+function leerFormularioFiltros() {
+  if (estado.usuarioActual.role === 'center') {
+    return { nombre: '', ciudad: '', protectora: '', esterilizacion: '',
+      ciudades: $$('#filter-cities-list input:checked').map(input => input.value) };
+  }
+  return { nombre: $('#search-cards').value.trim(), ciudad: $('#filter-location').value,
+    protectora: $('#filter-center').value, esterilizacion: $('#filter-sterilized').value, ciudades: [] };
+}
+function actualizarResumenFiltros() {
+  const filtros = estado.filtrosActivos;
+  const seleccionados = estado.usuarioActual.role === 'center'
+    ? [...filtros.ciudades]
+    : [filtros.nombre && `Nombre: ${filtros.nombre}`, filtros.ciudad,
+      filtros.protectora && estado.protectoras.find(center => center.id === filtros.protectora)?.name,
+      filtros.esterilizacion && (filtros.esterilizacion === 'yes' ? 'Esterilizados' : 'Sin esterilizar')].filter(Boolean);
+  const total = seleccionados.length;
+  $('#applied-filters-summary').textContent = total
+    ? `Filtros activos: ${seleccionados.join(' · ')}`
+    : 'Se muestran todos los perfiles pendientes.';
+  $('#active-filter-count').textContent = String(total);
+  $('#active-filter-count').classList.toggle('d-none', total === 0);
+  $('#open-filters').setAttribute('aria-label', total ? `Filtros: ${total} activos. Abrir opciones` : 'Abrir filtros');
+}
+function filtrarDisponibles() {
+  const revisados = new Set([...estado.favoritos, ...estado.descartados]);
+  const filtros = estado.filtrosActivos;
+  const nombre = normalizarTexto(filtros.nombre);
+  return obtenerPerfiles().filter(item => {
+    if (revisados.has(item.id)) return false;
+    if (estado.usuarioActual.role === 'center') {
+      // Selección múltiple con lógica O: cualquiera de las ciudades escogidas.
+      return !filtros.ciudades.length || filtros.ciudades.includes(item.location);
     }
+    if (nombre && !normalizarTexto(item.name).includes(nombre)) return false;
+    if (filtros.ciudad && item.location !== filtros.ciudad) return false;
+    if (filtros.protectora && item.centerId !== filtros.protectora) return false;
+    if (filtros.esterilizacion === 'yes' && !item.sterilized) return false;
+    if (filtros.esterilizacion === 'no' && item.sterilized) return false;
     return true;
   });
 }
-function hasFilters() {
-  return Boolean($('#search-cards').value || $('#filter-location').value || $('#filter-center').value || $('#filter-sterilized').value);
+function hayFiltros() {
+  const f = estado.filtrosActivos;
+  return Boolean(f.nombre || f.ciudad || f.ciudades.length || f.protectora || f.esterilizacion);
 }
-function applyFilters(preferId = null) {
-  state.currentData = filterAvailable();
+function aplicarFiltros(preferId = null) {
+  estado.perfilesActuales = filtrarDisponibles();
   if (preferId) {
-    const selected = state.currentData.findIndex(item => item.id === preferId);
-    if (selected > 0) state.currentData.unshift(...state.currentData.splice(selected, 1));
+    const selected = estado.perfilesActuales.findIndex(item => item.id === preferId);
+    if (selected > 0) estado.perfilesActuales.unshift(...estado.perfilesActuales.splice(selected, 1));
   }
-  renderCurrentCard();
-  updateStats();
+  mostrarTarjetaActual();
+  actualizarEstadisticas();
 }
-
-function renderCurrentCard() {
+function mostrarTarjetaActual() {
   const container = $('#card-container');
   if (!container) return;
-  const item = state.currentData[0];
+  const item = estado.perfilesActuales[0];
   const empty = $('#end-message');
   if (!item) {
     container.replaceChildren();
     empty.classList.remove('d-none');
-    const filters = hasFilters();
+    const filters = hayFiltros();
     $('#end-title').textContent = filters ? 'No encontramos perfiles con estos filtros' : '¡Has revisado todos los perfiles!';
     $('#end-description').textContent = filters ? 'Cambia los filtros para ver más opciones.' : 'Puedes revisar tus favoritos o reiniciar tus preferencias desde tu perfil.';
   } else {
     empty.classList.add('d-none');
-    const isAnimal = state.currentUser.role === 'user';
-    const center = isAnimal ? getCenter(item.centerId) : null;
+    const isAnimal = estado.usuarioActual.role === 'user';
+    const center = isAnimal ? buscarProtectora(item.centerId) : null;
     const chips = isAnimal
-      ? `<span class="info-chip">📍 ${escapeHtml(item.location)}</span><span class="info-chip">${item.sterilized ? '✓ Esterilizado' : '○ Sin esterilizar'}</span>`
-      : `<span class="info-chip">📍 ${escapeHtml(item.location)}</span>`;
-    container.innerHTML = `<article id="current-card" class="pet-card" aria-label="Perfil de ${escapeHtml(item.name)}">
-      <div class="card-photo"><img src="${escapeHtml(safeImage(item.image))}" alt="${isAnimal ? 'Fotografía' : 'Avatar de ejemplo'} de ${escapeHtml(item.name)}" draggable="false" loading="eager"><span class="swipe-overlay like">♥ ME INTERESA</span><span class="swipe-overlay dislike">✕ PASAR</span></div>
+      ? `<span class="info-chip">📍 ${escaparHtml(item.location)}</span><span class="info-chip">${item.sterilized ? '✓ Esterilizado' : '○ Sin esterilizar'}</span>`
+      : `<span class="info-chip">📍 ${escaparHtml(item.location)}</span>`;
+    container.innerHTML = `<article id="current-card" class="pet-card" aria-label="Perfil de ${escaparHtml(item.name)}">
+      <div class="card-photo"><img src="${escaparHtml(imagenSegura(item.image))}" alt="${isAnimal ? 'Fotografía' : 'Avatar de ejemplo'} de ${escaparHtml(item.name)}" draggable="false" loading="eager"><span class="swipe-overlay like">♥ ME INTERESA</span><span class="swipe-overlay dislike">✕ PASAR</span></div>
       <div class="pet-card-body"><span class="eyebrow">${isAnimal ? 'EN ADOPCIÓN · DEMOSTRACIÓN' : 'POSIBLE ADOPTANTE · DEMOSTRACIÓN'}</span>
-      <h2 class="h4 mb-1">${escapeHtml(item.name)} <span class="age">· ${escapeHtml(item.age)}${isAnimal ? '' : ' años'}</span></h2>
+      <h2 class="h4 mb-1">${escaparHtml(item.name)} <span class="age">· ${escaparHtml(item.age)}${isAnimal ? '' : ' años'}</span></h2>
       <div class="card-chips">${chips}</div>
-      ${isAnimal ? `<p class="small mb-2">Protectora: <a href="${escapeHtml(detailHref('center', center?.id || item.centerId))}">${escapeHtml(center?.name || item.centerName || 'Sin centro')}</a></p>` : ''}
-      <p class="card-description">${escapeHtml(item.description)}</p>
-      <a href="${escapeHtml(detailHref(itemType(), item.id))}" class="btn btn-outline-primary btn-sm">Ver perfil completo</a></div></article>`;
-    initializeGesture($('#current-card'));
+      ${isAnimal ? `<p class="small mb-2">Protectora: <a href="${escaparHtml(enlaceDetalle('center', center?.id || item.centerId))}">${escaparHtml(center?.name || item.centerName || 'Sin centro')}</a></p>` : ''}
+      <p class="card-description">${escaparHtml(item.description)}</p>
+      <a href="${escaparHtml(enlaceDetalle(tipoPerfil(), item.id))}" class="btn btn-outline-primary btn-sm">Ver perfil completo</a></div></article>`;
+    configurarGesto($('#current-card'));
   }
-  $('#likeBtn').disabled = !item || state.animating;
-  $('#dislikeBtn').disabled = !item || state.animating;
-  $('#undo-btn').disabled = !state.lastDecision || state.animating;
+  $('#likeBtn').disabled = !item || estado.animando;
+  $('#dislikeBtn').disabled = !item || estado.animando;
+  $('#undo-btn').disabled = !estado.ultimaDecision || estado.animando;
 }
 
-function advanceCard(direction) {
-  if (state.animating) return;
-  const item = state.currentData[0];
+function avanzarTarjeta(direction) {
+  if (estado.animando) return;
+  const item = estado.perfilesActuales[0];
   if (!item) return;
-  state.animating = true;
-  state.lastDecision = { id: item.id, direction };
-  if (direction === 'right') state.liked = [...new Set([...state.liked, item.id])];
-  else state.disliked = [...new Set([...state.disliked, item.id])];
-  saveDecisions();
-  updateStats();
+  estado.animando = true;
+  estado.ultimaDecision = { id: item.id, direction };
+  if (direction === 'right') estado.favoritos = [...new Set([...estado.favoritos, item.id])];
+  else estado.descartados = [...new Set([...estado.descartados, item.id])];
+  guardarDecisiones();
+  actualizarEstadisticas();
   $('#action-status').textContent = direction === 'right' ? `Has guardado a ${item.name} en favoritos.` : `Has pasado el perfil de ${item.name}.`;
   const card = $('#current-card');
   if (card) { card.style.transform = ''; card.classList.add(direction === 'right' ? 'swipe-right' : 'swipe-left'); }
   $('#likeBtn').disabled = true;
   $('#dislikeBtn').disabled = true;
   $('#undo-btn').disabled = true;
-  setTimeout(() => { state.animating = false; applyFilters(); }, 230);
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 185;
+  setTimeout(() => { estado.animando = false; aplicarFiltros(); }, duration);
 }
-function undoDecision() {
-  if (!state.lastDecision || state.animating) return;
-  const { id, direction } = state.lastDecision;
-  if (direction === 'right') state.liked = state.liked.filter(v => v !== id);
-  else state.disliked = state.disliked.filter(v => v !== id);
-  state.lastDecision = null;
-  saveDecisions();
+function deshacerDecision() {
+  if (!estado.ultimaDecision || estado.animando) return;
+  const { id, direction } = estado.ultimaDecision;
+  if (direction === 'right') estado.favoritos = estado.favoritos.filter(v => v !== id);
+  else estado.descartados = estado.descartados.filter(v => v !== id);
+  estado.ultimaDecision = null;
+  guardarDecisiones();
   $('#action-status').textContent = 'Última decisión deshecha.';
-  applyFilters(id);
+  aplicarFiltros(id);
 }
-function initializeGesture(card) {
+// Deslizamiento fluido con ratón o pantalla táctil, sin bloquear el desplazamiento vertical.
+function configurarGesto(card) {
   if (!card) return;
-  let origin = 0;
-  let dx = 0;
-  let tracking = false;
+  let pointer = null;
+  let startX = 0;
+  let startY = 0;
+  let deltaX = 0;
+  let startedAt = 0;
+  let frame = 0;
+  let horizontal = false;
+  let ignoredVertical = false;
+
+  function draw() {
+    frame = 0;
+    const offset = Math.max(-220, Math.min(220, deltaX));
+    card.style.transform = `translate3d(${offset}px,0,0) rotate(${offset * .07}deg)`;
+    const opacity = Math.min(1, Math.abs(deltaX) / 75);
+    $('.swipe-overlay.like', card).style.opacity = deltaX > 0 ? opacity : 0;
+    $('.swipe-overlay.dislike', card).style.opacity = deltaX < 0 ? opacity : 0;
+  }
+  function clearGesture(event) {
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    card.classList.remove('dragging');
+    card.style.transform = '';
+    $$('.swipe-overlay', card).forEach(element => { element.style.opacity = 0; });
+    if (event && card.hasPointerCapture?.(event.pointerId)) card.releasePointerCapture(event.pointerId);
+    pointer = null;
+  }
   card.addEventListener('pointerdown', event => {
-    if (state.animating || event.button !== 0 || event.target.closest('button,a')) return;
-    tracking = true;
-    origin = event.clientX;
-    dx = 0;
-    card.setPointerCapture(event.pointerId);
-    card.classList.add('dragging');
+    if (estado.animando || (event.pointerType === 'mouse' && event.button !== 0) || event.target.closest('a,button')) return;
+    pointer = event.pointerId;
+    startX = event.clientX;
+    startY = event.clientY;
+    deltaX = 0;
+    startedAt = performance.now();
+    horizontal = false;
+    ignoredVertical = false;
+    card.setPointerCapture?.(event.pointerId);
   });
   card.addEventListener('pointermove', event => {
-    if (!tracking) return;
-    dx = Math.max(-180, Math.min(180, event.clientX - origin));
-    card.style.transform = `translateX(${dx}px) rotate(${dx * 0.065}deg)`;
-    const intensity = Math.min(1, Math.abs(dx) / SWIPE_THRESHOLD);
-    $('.swipe-overlay.like', card).style.opacity = dx > 0 ? intensity : 0;
-    $('.swipe-overlay.dislike', card).style.opacity = dx < 0 ? intensity : 0;
+    if (pointer !== event.pointerId || ignoredVertical) return;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    if (!horizontal && Math.abs(dx) + Math.abs(dy) > 8) {
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) { ignoredVertical = true; return; }
+      horizontal = true;
+      card.classList.add('dragging');
+    }
+    if (!horizontal) return;
+    deltaX = dx;
+    // La animación se dibuja como máximo una vez por fotograma.
+    if (!frame) frame = requestAnimationFrame(draw);
   });
-  const finish = event => {
-    if (!tracking) return;
-    tracking = false;
-    card.classList.remove('dragging');
-    if (card.hasPointerCapture?.(event.pointerId)) card.releasePointerCapture(event.pointerId);
-    card.style.transform = '';
-    $$('.swipe-overlay', card).forEach(el => { el.style.opacity = 0; });
-    if (Math.abs(dx) >= SWIPE_THRESHOLD) advanceCard(dx > 0 ? 'right' : 'left');
-  };
-  card.addEventListener('pointerup', finish);
-  card.addEventListener('pointercancel', finish);
+  card.addEventListener('pointerup', event => {
+    if (pointer !== event.pointerId) return;
+    const displacement = event.clientX - startX;
+    const distance = Math.abs(displacement);
+    const time = Math.max(1, performance.now() - startedAt);
+    const isTouch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    const threshold = isTouch ? Math.min(60, Math.max(36, card.offsetWidth * .12)) : UMBRAL_DESLIZAMIENTO;
+    const quickFlick = isTouch && distance >= 22 && distance / time >= .25;
+    const shouldSwipe = !ignoredVertical && (distance >= threshold || quickFlick);
+    clearGesture(event);
+    if (shouldSwipe) avanzarTarjeta(displacement > 0 ? 'right' : 'left');
+  });
+  card.addEventListener('pointercancel', event => {
+    if (pointer === event.pointerId) clearGesture(event);
+  });
+  card.addEventListener('lostpointercapture', event => {
+    if (pointer === event.pointerId) clearGesture();
+  });
 }
-function bindMainPage() {
-  fillFilterOptions();
-  readDecisions();
-  $('#search-cards').addEventListener('input', () => applyFilters());
-  $$('select[id^="filter-"]').forEach(el => el.addEventListener('change', () => applyFilters()));
+// Conecta el cuadro modal de filtros, las tarjetas y sus botones de decisión.
+function prepararPaginaPrincipal() {
+  rellenarOpcionesFiltros();
+  leerDecisiones();
+  const cuadroFiltros = $('#filters-dialog');
+  $('#open-filters').addEventListener('click', () => {
+    restaurarFormularioFiltros();
+    cuadroFiltros.showModal();
+  });
+  $('#close-filters').addEventListener('click', () => cuadroFiltros.close());
+  $('#cancel-filters').addEventListener('click', () => cuadroFiltros.close());
+  cuadroFiltros.addEventListener('click', event => {
+    if (event.target === cuadroFiltros) cuadroFiltros.close();
+  });
+  $('#filter-cities-list').addEventListener('change', actualizarNumeroCiudades);
   $('#clear-filters').addEventListener('click', () => {
     $('#search-cards').value = '';
-    $$('select[id^="filter-"]').forEach(el => { el.value = ''; });
-    applyFilters();
+    ['filter-location', 'filter-center', 'filter-sterilized'].forEach(id => { document.getElementById(id).value = ''; });
+    $$('#filter-cities-list input').forEach(input => { input.checked = false; });
+    actualizarNumeroCiudades();
   });
-  $('#likeBtn').addEventListener('click', () => advanceCard('right'));
-  $('#dislikeBtn').addEventListener('click', () => advanceCard('left'));
-  $('#undo-btn').addEventListener('click', undoDecision);
+  $('#filters-form').addEventListener('submit', event => {
+    event.preventDefault();
+    estado.filtrosActivos = leerFormularioFiltros();
+    cuadroFiltros.close();
+    actualizarResumenFiltros();
+    aplicarFiltros();
+  });
+  $('#likeBtn').addEventListener('click', () => avanzarTarjeta('right'));
+  $('#dislikeBtn').addEventListener('click', () => avanzarTarjeta('left'));
+  $('#undo-btn').addEventListener('click', deshacerDecision);
   document.addEventListener('keydown', event => {
+    if (cuadroFiltros.open) return;
     const tag = event.target?.tagName;
     if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A'].includes(tag) || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); advanceCard('left'); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); advanceCard('right'); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); avanzarTarjeta('left'); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); avanzarTarjeta('right'); }
   });
-  applyFilters();
+  actualizarResumenFiltros();
+  aplicarFiltros();
 }
 
-function favoriteTile(item) {
-  const type = itemType();
+function crearTarjetaFavorito(item) {
+  const type = tipoPerfil();
   return `<div class="col-12 col-sm-6 col-lg-4"><article class="favorite-card h-100">
-    <a class="favorite-photo" href="${escapeHtml(detailHref(type, item.id))}"><img loading="lazy" src="${escapeHtml(safeImage(item.image))}" alt="${type === 'animal' ? 'Fotografía' : 'Avatar de ejemplo'} de ${escapeHtml(item.name)}"></a>
-    <div class="favorite-body"><h3 class="h6 mb-1">${escapeHtml(item.name)}</h3><p class="text-muted small mb-3">${escapeHtml(item.age)}${type === 'person' ? ' años' : ''} · ${escapeHtml(item.location)}</p>
-    <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary btn-sm" href="${escapeHtml(detailHref(type, item.id))}">Ver perfil</a><button type="button" class="btn btn-outline-danger btn-sm" data-remove-favorite="${escapeHtml(item.id)}" aria-label="Quitar a ${escapeHtml(item.name)} de favoritos">Quitar ♥</button></div></div></article></div>`;
+    <a class="favorite-photo" href="${escaparHtml(enlaceDetalle(type, item.id))}"><img loading="lazy" src="${escaparHtml(imagenSegura(item.image))}" alt="${type === 'animal' ? 'Fotografía' : 'Avatar de ejemplo'} de ${escaparHtml(item.name)}"></a>
+    <div class="favorite-body"><h3 class="h6 mb-1">${escaparHtml(item.name)}</h3><p class="text-muted small mb-3">${escaparHtml(item.age)}${type === 'person' ? ' años' : ''} · ${escaparHtml(item.location)}</p>
+    <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary btn-sm" href="${escaparHtml(enlaceDetalle(type, item.id))}">Ver perfil</a><button type="button" class="btn btn-outline-danger btn-sm" data-remove-favorite="${escaparHtml(item.id)}" aria-label="Quitar a ${escaparHtml(item.name)} de favoritos">Quitar ♥</button></div></div></article></div>`;
 }
-function renderProfile() {
-  readDecisions();
-  const total = dataset().length;
-  const reviewed = new Set([...state.liked, ...state.disliked]).size;
-  $('#profile-summary').innerHTML = `<div class="profile-info"><span class="avatar-circle">${escapeHtml(state.currentUser.username.slice(0,1).toUpperCase())}</span><div><h2 class="h5 mb-1">${escapeHtml(state.currentUser.username)}</h2><p class="small text-muted mb-0">${state.currentUser.role === 'center' ? 'Cuenta de protectora' : 'Cuenta de adoptante'} · ${state.currentUser.demo ? 'Demostración' : 'Cuenta local'}</p></div></div><div class="profile-stats"><span><strong>${state.liked.length}</strong> favoritos</span><span><strong>${reviewed}</strong> revisados</span><span><strong>${Math.max(0,total-reviewed)}</strong> pendientes</span></div>`;
-  const liked = state.liked.map(id => dataset().find(item => item.id === id)).filter(Boolean);
-  $('#profile-section-title').textContent = `${state.currentUser.role === 'center' ? 'Personas guardadas' : 'Animales guardados'} (${liked.length})`;
-  $('#profile-content').innerHTML = liked.length ? liked.map(favoriteTile).join('') : `<div class="col-12"><div class="empty-state"><div class="empty-emoji">♡</div><h3 class="h5">Aún no tienes favoritos</h3><p class="text-muted">Da un like a un perfil para guardarlo aquí.</p><a class="btn btn-primary" href="index.html">Explorar perfiles</a></div></div>`;
+function mostrarPerfil() {
+  leerDecisiones();
+  const total = obtenerPerfiles().length;
+  const revisados = new Set([...estado.favoritos, ...estado.descartados]).size;
+  $('#profile-summary').innerHTML = `<div class="profile-info"><span class="avatar-circle">${escaparHtml(estado.usuarioActual.username.slice(0,1).toUpperCase())}</span><div><h2 class="h5 mb-1">${escaparHtml(estado.usuarioActual.username)}</h2><p class="small text-muted mb-0">${estado.usuarioActual.role === 'center' ? 'Cuenta de protectora' : 'Cuenta de adoptante'} · ${estado.usuarioActual.demo ? 'Demostración' : 'Cuenta local'}</p></div></div><div class="profile-stats"><span><strong>${estado.favoritos.length}</strong> favoritos</span><span><strong>${revisados}</strong> revisados</span><span><strong>${Math.max(0,total-revisados)}</strong> pendientes</span></div>`;
+  const liked = estado.favoritos.map(id => obtenerPerfiles().find(item => item.id === id)).filter(Boolean);
+  $('#profile-section-title').textContent = `${estado.usuarioActual.role === 'center' ? 'Personas guardadas' : 'Animales guardados'} (${liked.length})`;
+  $('#profile-content').innerHTML = liked.length ? liked.map(crearTarjetaFavorito).join('') : `<div class="col-12"><div class="empty-estado"><div class="empty-emoji">♡</div><h3 class="h5">Aún no tienes favoritos</h3><p class="text-muted">Marca «Me interesa» en un perfil para guardarlo aquí.</p><a class="btn btn-primary" href="index.html">Explorar perfiles</a></div></div>`;
 }
-function bindProfile() {
-  readDecisions();
-  renderProfile();
+function prepararPerfil() {
+  leerDecisiones();
+  mostrarPerfil();
   $('#profile-content').addEventListener('click', event => {
     const button = event.target.closest('[data-remove-favorite]');
     if (!button) return;
-    state.liked = state.liked.filter(id => id !== button.dataset.removeFavorite);
-    saveDecisions();
-    renderProfile();
-    showMessage('Favorito eliminado. Su perfil volverá a estar disponible al explorar.', 'success');
+    estado.favoritos = estado.favoritos.filter(id => id !== button.dataset.removeFavorite);
+    guardarDecisiones();
+    mostrarPerfil();
+    mostrarAviso('Favorito eliminado. Su perfil volverá a estar disponible al explorar.', 'success');
   });
   $('#reset-preferences')?.addEventListener('click', () => {
     if (!confirm('¿Seguro que quieres borrar los favoritos y descartes de esta cuenta?')) return;
-    state.liked = [];
-    state.disliked = [];
-    saveDecisions();
-    renderProfile();
-    showMessage('Has reiniciado las preferencias de esta cuenta.', 'success');
+    estado.favoritos = [];
+    estado.descartados = [];
+    guardarDecisiones();
+    mostrarPerfil();
+    mostrarAviso('Has reiniciado las preferencias de esta cuenta.', 'success');
   });
 }
-function renderDetail() {
+function mostrarDetalle() {
   const query = new URLSearchParams(location.search);
   const type = query.get('type');
   const id = query.get('id');
-  const item = getItem(type, id);
+  const item = buscarElemento(type, id);
   if (!item) {
-    $('#detail-content').innerHTML = '<div class="empty-state"><h2 class="h5">Este perfil no existe.</h2><a href="index.html" class="btn btn-primary">Volver a explorar</a></div>';
+    $('#detail-content').innerHTML = '<div class="empty-estado"><h2 class="h5">Este perfil no existe.</h2><a href="index.html" class="btn btn-primary">Volver a explorar</a></div>';
     return;
   }
   $('#detail-title').textContent = type === 'animal' ? 'Perfil del animal' : type === 'center' ? 'Perfil de la protectora' : 'Perfil del adoptante';
-  const photo = type !== 'center' ? `<div class="col-lg-5"><img class="detail-photo" src="${escapeHtml(safeImage(item.image))}" alt="${type === 'animal' ? 'Fotografía' : 'Avatar de ejemplo'} de ${escapeHtml(item.name)}"></div>` : '';
+  const photo = type !== 'center' ? `<div class="col-lg-5"><img class="detail-photo" src="${escaparHtml(imagenSegura(item.image))}" alt="${type === 'animal' ? 'Fotografía' : 'Avatar de ejemplo'} de ${escaparHtml(item.name)}"></div>` : '';
   let more = '';
   if (type === 'animal') {
-    const center = getCenter(item.centerId);
-    more = `<p class="mb-1"><strong>Protectora:</strong> <a href="${escapeHtml(detailHref('center', item.centerId))}">${escapeHtml(center?.name || item.centerName)}</a></p>
-      <p class="mb-1"><strong>Vacunas:</strong> ${escapeHtml(item.vaccines?.length ? item.vaccines.join(', ') : 'Sin información')}</p>
+    const center = buscarProtectora(item.centerId);
+    more = `<p class="mb-1"><strong>Protectora:</strong> <a href="${escaparHtml(enlaceDetalle('center', item.centerId))}">${escaparHtml(center?.name || item.centerName)}</a></p>
+      <p class="mb-1"><strong>Vacunas:</strong> ${escaparHtml(item.vaccines?.length ? item.vaccines.join(', ') : 'Sin información')}</p>
       <p class="mb-3"><strong>Esterilizado:</strong> ${item.sterilized ? 'Sí' : 'No'}</p>
-      <div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-primary" id="detail-like" data-id="${escapeHtml(item.id)}">Guardar en favoritos ♥</button><a class="btn btn-primary" href="messages.html?contact=${encodeURIComponent(item.centerId)}&animal=${encodeURIComponent(item.id)}">Consultar a la protectora (demo)</a></div>`;
+      <div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-primary" id="detail-like" data-id="${escaparHtml(item.id)}">Guardar en favoritos ♥</button><a class="btn btn-primary" href="messages.html?contact=${encodeURIComponent(item.centerId)}&animal=${encodeURIComponent(item.id)}">Consultar a la protectora (simulación)</a></div>`;
   } else if (type === 'center') {
-    const list = state.animals.filter(a => a.centerId === item.id);
-    more = `<p><strong>Valoración de ejemplo:</strong> ${escapeHtml(item.rating)} / 5 · ${escapeHtml(item.reviews)} reseñas ficticias</p><p><strong>Animales asociados:</strong> ${list.length}</p>
-      <a class="btn btn-primary mb-4" href="messages.html?contact=${encodeURIComponent(item.id)}">Escribir consulta (demo)</a><h3 class="h6">Animales del centro</h3>
-      <div class="row g-2">${list.map(a => `<div class="col-sm-6"><a class="small-profile-link" href="${escapeHtml(detailHref('animal', a.id))}"><img src="${escapeHtml(safeImage(a.image))}" alt=""><span>${escapeHtml(a.name)} · ${escapeHtml(a.age)}</span></a></div>`).join('')}</div>`;
+    const list = estado.animales.filter(a => a.centerId === item.id);
+    more = `<p><strong>Valoración de ejemplo:</strong> ${escaparHtml(item.rating)} / 5 · ${escaparHtml(item.reviews)} reseñas ficticias</p><p><strong>Animales asociados:</strong> ${list.length}</p>
+      <a class="btn btn-primary mb-4" href="messages.html?contact=${encodeURIComponent(item.id)}">Escribir consulta (simulación)</a><h3 class="h6">Animales del centro</h3>
+      <div class="row g-2">${list.map(a => `<div class="col-sm-6"><a class="small-profile-link" href="${escaparHtml(enlaceDetalle('animal', a.id))}"><img src="${escaparHtml(imagenSegura(a.image))}" alt=""><span>${escaparHtml(a.name)} · ${escaparHtml(a.age)}</span></a></div>`).join('')}</div>`;
   } else {
     more = '<p class="text-muted small mb-0">Este perfil es ficticio y se utiliza para mostrar el funcionamiento del rol protectora.</p>';
   }
-  $('#detail-content').innerHTML = `<div class="row g-4 align-items-start">${photo}<div class="col-lg-${type === 'center' ? '12' : '7'}"><div class="detail-panel"><span class="eyebrow">FICHA DE DEMOSTRACIÓN</span><h2 class="h2 mt-2">${escapeHtml(item.name)}</h2><p class="text-muted">${escapeHtml(type === 'center' ? item.location : `${item.age}${type === 'person' ? ' años' : ''} · ${item.location}`)}</p><p>${escapeHtml(item.description)}</p>${more}</div></div></div>`;
+  $('#detail-content').innerHTML = `<div class="row g-4 align-items-start">${photo}<div class="col-lg-${type === 'center' ? '12' : '7'}"><div class="detail-panel"><span class="eyebrow">FICHA DE DEMOSTRACIÓN</span><h2 class="h2 mt-2">${escaparHtml(item.name)}</h2><p class="text-muted">${escaparHtml(type === 'center' ? item.location : `${item.age}${type === 'person' ? ' años' : ''} · ${item.location}`)}</p><p>${escaparHtml(item.description)}</p>${more}</div></div></div>`;
 }
-function bindDetail() {
-  renderDetail();
+function prepararDetalle() {
+  mostrarDetalle();
   $('#back-btn')?.addEventListener('click', () => { location.href = 'index.html'; });
   const likeButton = $('#detail-like');
   if (likeButton) {
-    readDecisions();
+    leerDecisiones();
     const id = likeButton.dataset.id;
-    likeButton.textContent = state.liked.includes(id) ? 'Guardado en favoritos ♥' : 'Guardar en favoritos ♥';
+    likeButton.textContent = estado.favoritos.includes(id) ? 'Guardado en favoritos ♥' : 'Guardar en favoritos ♥';
     likeButton.addEventListener('click', () => {
-      if (!state.liked.includes(id)) {
-        state.disliked = state.disliked.filter(value => value !== id);
-        state.liked.push(id);
-        saveDecisions();
+      if (!estado.favoritos.includes(id)) {
+        estado.descartados = estado.descartados.filter(value => value !== id);
+        estado.favoritos.push(id);
+        guardarDecisiones();
       }
       likeButton.textContent = 'Guardado en favoritos ♥';
-      showMessage('Perfil guardado en tus favoritos.', 'success');
+      mostrarAviso('Perfil guardado en tus favoritos.', 'success');
     });
   }
 }
 
-function allContacts() {
-  if (state.currentUser.role === 'user') return state.centers.map(c => ({ id: c.id, name: c.name, location: c.location, type: 'center' }));
-  return state.people.map(p => ({ id: p.id, name: p.name, location: p.location, type: 'person' }));
+function obtenerContactos() {
+  if (estado.usuarioActual.role === 'user') return estado.protectoras.map(c => ({ id: c.id, name: c.name, location: c.location, type: 'center' }));
+  return estado.personas.map(p => ({ id: p.id, name: p.name, location: p.location, type: 'person' }));
 }
-function getMessages() {
-  const list = readJson(getKey('messages'), []);
+function obtenerConsultas() {
+  const list = leerJson(claveAlmacenamiento('messages'), []);
   return Array.isArray(list) ? list.filter(entry => typeof entry?.body === 'string' && typeof entry?.recipientId === 'string') : [];
 }
-function renderContacts(term = '') {
-  const contacts = allContacts().filter(item => normalizeText(item.name).includes(normalizeText(term)) || normalizeText(item.location).includes(normalizeText(term)));
-  $('#contacts-list').innerHTML = contacts.length ? contacts.map(item => `<button type="button" class="list-group-item list-group-item-action contact-item ${state.currentContact?.id === item.id ? 'active-contact' : ''}" data-contact="${escapeHtml(item.id)}"><span class="contact-avatar">${escapeHtml(item.name[0])}</span><span><strong>${escapeHtml(item.name)}</strong><small>📍 ${escapeHtml(item.location)}</small></span><span class="contact-arrow" aria-hidden="true">›</span></button>`).join('') : '<p class="text-muted mb-0 p-3">No hay contactos con ese nombre o ciudad.</p>';
+function mostrarContactos(term = '') {
+  const contacts = obtenerContactos().filter(item => normalizarTexto(item.name).includes(normalizarTexto(term)) || normalizarTexto(item.location).includes(normalizarTexto(term)));
+  $('#contacts-list').innerHTML = contacts.length ? contacts.map(item => `<button type="button" class="list-group-item list-group-item-action contact-item ${estado.contactoActual?.id === item.id ? 'active-contact' : ''}" data-contact="${escaparHtml(item.id)}"><span class="contact-avatar">${escaparHtml(item.name[0])}</span><span><strong>${escaparHtml(item.name)}</strong><small>📍 ${escaparHtml(item.location)}</small></span><span class="contact-arrow" aria-hidden="true">›</span></button>`).join('') : '<p class="text-muted mb-0 p-3">No hay contactos con ese nombre o ciudad.</p>';
 }
-function selectContact(id) {
-  const contact = allContacts().find(c => c.id === id);
+function seleccionarContacto(id) {
+  const contact = obtenerContactos().find(c => c.id === id);
   if (!contact) return;
-  state.currentContact = contact;
+  estado.contactoActual = contact;
   $('#message-form').classList.remove('d-none');
   $('#no-contact').classList.add('d-none');
   $('#contact-name').textContent = contact.name;
   $('#message-recipient').value = contact.id;
   $('#message-status').textContent = '';
-  renderContacts($('#search-contacts').value);
+  mostrarContactos($('#search-contacts').value);
 }
-function renderMessages() {
-  const messages = getMessages().slice().reverse();
-  $('#message-list').innerHTML = messages.length ? messages.map(m => `<div class="col-md-6"><article class="saved-message h-100"><div class="d-flex justify-content-between gap-2"><strong>Para: ${escapeHtml(m.recipientName)}</strong><span class="demo-tag small-tag">DEMO</span></div><p class="small text-muted my-2">${escapeHtml(new Date(m.sentAt).toLocaleString('es-ES'))}</p><p class="message-body mb-0">${escapeHtml(m.body)}</p></article></div>`).join('') : '<div class="col-12"><p class="text-muted">Todavía no has guardado ninguna consulta.</p></div>';
+function mostrarConsultas() {
+  const messages = obtenerConsultas().slice().reverse();
+  $('#message-list').innerHTML = messages.length ? messages.map(m => `<div class="col-md-6"><article class="saved-message h-100"><div class="d-flex justify-content-between gap-2"><strong>Para: ${escaparHtml(m.recipientName)}</strong><span class="demo-tag small-tag">SIMULACIÓN</span></div><p class="small text-muted my-2">${escaparHtml(new Date(m.sentAt).toLocaleString('es-ES'))}</p><p class="message-body mb-0">${escaparHtml(m.body)}</p></article></div>`).join('') : '<div class="col-12"><p class="text-muted">Todavía no has guardado ninguna consulta.</p></div>';
   $('#clear-messages').disabled = !messages.length;
 }
-function bindMessages() {
-  readDecisions();
-  $('#search-contacts').addEventListener('input', e => renderContacts(e.target.value));
+function prepararConsultas() {
+  leerDecisiones();
+  $('#search-contacts').addEventListener('input', e => mostrarContactos(e.target.value));
   $('#contacts-list').addEventListener('click', e => {
     const button = e.target.closest('[data-contact]');
-    if (button) selectContact(button.dataset.contact);
+    if (button) seleccionarContacto(button.dataset.contact);
   });
   $('#message-form').addEventListener('submit', event => {
     event.preventDefault();
-    if (!state.currentContact) return;
+    if (!estado.contactoActual) return;
     const body = $('#message-text').value.trim();
     if (!body || body.length > 800) { $('#message-status').textContent = 'Introduce un mensaje de hasta 800 caracteres.'; return; }
-    const messages = getMessages();
-    messages.push({ id: crypto.randomUUID?.() || String(Date.now()), recipientId: state.currentContact.id,
-      recipientName: state.currentContact.name, body, sentAt: new Date().toISOString() });
-    localStorage.setItem(getKey('messages'), JSON.stringify(messages));
+    const messages = obtenerConsultas();
+    messages.push({ id: crypto.randomUUID?.() || String(Date.now()), recipientId: estado.contactoActual.id,
+      recipientName: estado.contactoActual.name, body, sentAt: new Date().toISOString() });
+    localStorage.setItem(claveAlmacenamiento('messages'), JSON.stringify(messages));
     $('#message-form').reset();
-    $('#message-recipient').value = state.currentContact.id;
+    $('#message-recipient').value = estado.contactoActual.id;
     $('#message-status').textContent = 'Consulta guardada en este navegador. No se ha enviado a ninguna persona o centro.';
-    renderMessages();
+    mostrarConsultas();
   });
   $('#clear-messages').addEventListener('click', () => {
     if (!confirm('¿Borrar todas tus consultas simuladas guardadas en este navegador?')) return;
-    localStorage.removeItem(getKey('messages'));
-    renderMessages();
+    localStorage.removeItem(claveAlmacenamiento('messages'));
+    mostrarConsultas();
     $('#message-status').textContent = 'Se han borrado tus consultas locales.';
   });
-  renderContacts();
-  renderMessages();
+  mostrarContactos();
+  mostrarConsultas();
   const preselected = new URLSearchParams(location.search).get('contact');
-  if (preselected) selectContact(preselected);
+  if (preselected) seleccionarContacto(preselected);
   const animalId = new URLSearchParams(location.search).get('animal');
-  const animal = state.animals.find(item => item.id === animalId);
-  if (animal && state.currentContact?.id === animal.centerId) {
+  const animal = estado.animales.find(item => item.id === animalId);
+  if (animal && estado.contactoActual?.id === animal.centerId) {
     $('#message-text').value = `Hola, me gustaría recibir más información sobre ${animal.name}.`;
   }
 }
 
-async function initialize() {
+// Inicia únicamente las funciones correspondientes a la página actual.
+async function inicializar() {
   const page = document.body.dataset.page;
-  if (!['login','registration'].includes(page) && !requireSession()) return;
+  if (!['login','registration'].includes(page) && !exigirSesion()) return;
   try {
-    await loadData();
+    await cargarDatos();
   } catch (error) {
     console.error(error);
     const message = 'No se pudieron cargar los datos. Abre la web mediante un servidor local o comprueba los archivos publicados.';
-    showMessage(message, 'danger', page === 'login' ? 'login-error' : page === 'registration' ? 'registration-error' : 'page-notice');
+    mostrarAviso(message, 'danger', page === 'login' ? 'login-error' : page === 'registration' ? 'registration-error' : 'page-notice');
     return;
   }
-  if (page === 'login') { bindLogin(); return; }
-  if (page === 'registration') { bindRegistration(); return; }
-  updateHeader();
-  if (page === 'index') bindMainPage();
-  else if (page === 'profile') bindProfile();
-  else if (page === 'detail') bindDetail();
-  else if (page === 'messages') bindMessages();
+  if (page === 'login') { prepararAcceso(); return; }
+  if (page === 'registration') { prepararRegistro(); return; }
+  actualizarCabecera();
+  if (page === 'index') prepararPaginaPrincipal();
+  else if (page === 'profile') prepararPerfil();
+  else if (page === 'detail') prepararDetalle();
+  else if (page === 'messages') prepararConsultas();
 }
 
-document.addEventListener('DOMContentLoaded', initialize);
+document.addEventListener('DOMContentLoaded', inicializar);
